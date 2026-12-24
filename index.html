@@ -499,11 +499,11 @@
 <!-- ================= GASTOS ================= -->
 <section class="tab" id="tab-gas">
   <div class="card">
-    <div class="card">
     <h2>💰 Caja (Resumen General)</h2>
     <p class="muted">Ventas totales brutas menos gastos ingresados, sueldo de Cindy pagado, impuestos (F29) y contador.</p>
     <div id="cajaResumenBox"></div>
   </div>
+  <div class="card">
     <h2>Registrar gasto</h2>
     <label class="fld">Fecha</label><input class="sel" id="gFecha" type="date">
     <label class="fld">Tipo</label>
@@ -609,7 +609,7 @@ let config  = load("config", {ultimo_numero:0, url_distribuidora:""});
 let repAnexos = load("rep_anexos", []);
 let repPagos  = load("rep_pagos", []);
 let pagosHistorial = load("pagos_hist", []);
-let impPagos = load("imp_pagos", {}); // { "MM/AAAA": { montoF29, contador, fechaPago, pagado:true } }
+let impPagos = load("imp_pagos", {});
 let temaOscuro = load("dark", false);
 
 function persist(){ 
@@ -1137,7 +1137,9 @@ function retirarSueldo(){
   const id="SUE-CIN-"+Date.now();
   sel.forEach(r=>{ sueldos[r.fecha].pagC=1; });
   pagosHistorial.unshift({ id, fecha: hoy(), persona, monto: total, dias: sel.length });
-  persist(); renderSueldos();
+  persist();
+  renderSueldos();
+  renderCaja();
   alert("Retiro generado con ID: "+id);
 }
 
@@ -1304,7 +1306,7 @@ function sincronizarRepartidorWsp(){
   window.open(`https://wa.me/${fono}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
-// ================= GASTOS =================
+// ================= GASTOS Y CAJA =================
 function guardarGasto(){
   const f=document.getElementById("gFecha").value||hoy();
   const m=parseInt(document.getElementById("gMonto").value)||0;
@@ -1329,6 +1331,7 @@ function eliminarGasto(idGasto){
   balanceSemanal();
 }
 function renderGastos(){
+  renderCaja();
   const urlInp = document.getElementById("gUrl");
   if(urlInp) urlInp.value=config.url_distribuidora||"";
   const totalG = gastos.reduce((s,g)=>s+(parseInt(g.monto)||0),0);
@@ -1337,13 +1340,11 @@ function renderGastos(){
 
   const rows=gastos.slice(0,60).map(g=>
     `<tr><td>${g.fecha}</td><td>${g.tipo}</td><td>${g.proveedor||""}</td><td>${money(g.monto)}</td><td>${money(g.iva)}</td><td>${g.conFactura?"Sí":"No"}</td><td><button class="btn-mini r" onclick="eliminarGasto(${g.id})">🗑</button></td></tr>`).join("");
-  document.getElementById("tblGas").innerHTML=
-    "<tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>Monto</th><th>IVA</th><th>Factura</th><th>Quitar</th></tr>"+(rows||"<tr><td colspan=7>Sin gastos</td></tr>");
-}
-  function renderGastos(){
-  renderCaja();
-  const urlInp = document.getElementById("gUrl");
-  // ... el resto de tu función igual
+  const tbl = document.getElementById("tblGas");
+  if(tbl){
+    tbl.innerHTML=
+      "<tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>Monto</th><th>IVA</th><th>Factura</th><th>Quitar</th></tr>"+(rows||"<tr><td colspan=7>Sin gastos</td></tr>");
+  }
 }
 function renderCaja() {
   const box = document.getElementById("cajaResumenBox");
@@ -1381,6 +1382,7 @@ function renderCaja() {
     </table>
   `;
 }
+
 // ================= STOCK =================
 function stockRow(sec,nom,tipo,un){
   const r=stock[sec+"|"+nom]||{};
@@ -1480,6 +1482,7 @@ function guardarPagoF29(){
   impPagos[periodo] = { montoF29, contador, fechaPago, pagado: true };
   persist();
   renderImp();
+  renderCaja();
   alert(`Periodo ${periodo} marcado como pagado.`);
 }
 function renderImp(){
@@ -1600,6 +1603,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updStockBanner();
   renderImp();
   renderRepartidorPanel();
+  renderCaja();
 });
 </script>
 </body>
