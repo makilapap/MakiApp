@@ -499,6 +499,11 @@
 <!-- ================= GASTOS ================= -->
 <section class="tab" id="tab-gas">
   <div class="card">
+    <div class="card">
+    <h2>💰 Caja (Resumen General)</h2>
+    <p class="muted">Ventas totales brutas menos gastos ingresados, sueldo de Cindy pagado, impuestos (F29) y contador.</p>
+    <div id="cajaResumenBox"></div>
+  </div>
     <h2>Registrar gasto</h2>
     <label class="fld">Fecha</label><input class="sel" id="gFecha" type="date">
     <label class="fld">Tipo</label>
@@ -1335,7 +1340,47 @@ function renderGastos(){
   document.getElementById("tblGas").innerHTML=
     "<tr><th>Fecha</th><th>Tipo</th><th>Proveedor</th><th>Monto</th><th>IVA</th><th>Factura</th><th>Quitar</th></tr>"+(rows||"<tr><td colspan=7>Sin gastos</td></tr>");
 }
+  function renderGastos(){
+  renderCaja();
+  const urlInp = document.getElementById("gUrl");
+  // ... el resto de tu función igual
+}
+function renderCaja() {
+  const box = document.getElementById("cajaResumenBox");
+  if (!box) return;
 
+  const ventasBrutas = pedidos
+    .filter(p => !p.anulado)
+    .reduce((s, p) => s + (parseInt(p.total) || 0), 0);
+
+  const gastosIngresados = gastos
+    .reduce((s, g) => s + (parseInt(g.monto) || 0), 0);
+
+  const sueldosCindy = pagosHistorial
+    .filter(p => p.persona === "Cindy")
+    .reduce((s, p) => s + (parseInt(p.monto) || 0), 0);
+
+  const f29Pagados = Object.values(impPagos)
+    .reduce((s, r) => s + (parseInt(r.montoF29) || 0), 0);
+
+  const contadorPagado = Object.values(impPagos)
+    .reduce((s, r) => s + (parseInt(r.contador) || 0), 0);
+
+  const totalEgresos = gastosIngresados + sueldosCindy + f29Pagados + contadorPagado;
+  const saldoCaja = ventasBrutas - totalEgresos;
+
+  box.innerHTML = `
+    <table>
+      <tr><td>Ventas totales brutas</td><td><b>${money(ventasBrutas)}</b></td></tr>
+      <tr><td>(−) Gastos ingresados</td><td>${money(gastosIngresados)}</td></tr>
+      <tr><td>(−) Sueldo Cindy (pagado)</td><td>${money(sueldosCindy)}</td></tr>
+      <tr><td>(−) Impuestos F29 (real pagado)</td><td>${money(f29Pagados)}</td></tr>
+      <tr><td>(−) Pago al contador</td><td>${money(contadorPagado)}</td></tr>
+      <tr><td>Total egresos</td><td><b>${money(totalEgresos)}</b></td></tr>
+      <tr><td><b>TOTAL EN CAJA</b></td><td><b style="color:${saldoCaja < 0 ? 'var(--ios-red)' : 'var(--ios-green)'}; font-size:15px;">${money(saldoCaja)}</b></td></tr>
+    </table>
+  `;
+}
 // ================= STOCK =================
 function stockRow(sec,nom,tipo,un){
   const r=stock[sec+"|"+nom]||{};
