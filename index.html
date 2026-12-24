@@ -284,6 +284,15 @@
     color:var(--ios-blue);
     font-weight:600;
   }
+  .tag-ok {
+    display:inline-block;
+    font-size:11px;
+    padding:2px 8px;
+    border-radius:999px;
+    background:rgba(52, 199, 89, 0.16);
+    color:var(--ios-green);
+    font-weight:600;
+  }
   .envase-ticket {
     border:1.5px dashed var(--border);
     border-radius:14px;
@@ -398,7 +407,13 @@
 <section class="tab" id="tab-bal">
   <div class="card">
     <h2>Balance del día</h2>
+    <label class="fld">Fecha</label>
     <input class="sel" id="fechaBal" type="date">
+    <label class="fld">Tipo de jornada para sueldo de Cindy</label>
+    <select class="sel" id="tipoJornada">
+      <option value="completa">Jornada completa (27% con mínimo $20.000)</option>
+      <option value="media">Media jornada (solo 27%, sin mínimo)</option>
+    </select>
     <button class="btn o" onclick="balanceDia()">📊 Calcular balance del día</button>
     <div id="outBal"></div>
   </div>
@@ -410,16 +425,14 @@
     <div id="outSemanal"></div>
   </div>
   <div class="card">
-    <h2>Sueldos pendientes y registro de pagos</h2>
+    <h2>Sueldo Cindy — pendientes y pagos</h2>
     <div id="outSueldos"></div>
     <button class="btn w" onclick="enviarSueldosCindyWsp()">📤 Enviar estado de sueldos a Cindy (WhatsApp)</button>
 
     <div style="margin-top:14px; padding-top:12px; border-top:0.5px solid var(--row-border);">
-      <h3 style="font-size:15px; margin:4px 0;">Marcar día como Ausente o Feriado</h3>
+      <h3 style="font-size:15px; margin:4px 0;">Marcar día como Ausente o Feriado (Cindy)</h3>
       <label class="fld">Fecha</label>
       <input class="sel" id="novFecha" type="date">
-      <label class="fld">Persona</label>
-      <select class="sel" id="novPersona"><option>Cindy</option><option>Claudio</option></select>
       <label class="fld">Motivo / Estado</label>
       <select class="sel" id="novTipo">
         <option value="Ausente">Ausente ($0)</option>
@@ -428,10 +441,10 @@
       <button class="btn gr" onclick="marcarNovedadSueldo()">🗓 Aplicar Ausente / Feriado</button>
     </div>
 
-    <label class="fld" style="margin-top:14px;">Retirar sueldo de (máx 10 días hábiles)</label>
-    <select class="sel" id="personaSel"><option>Cindy</option><option>Claudio</option></select>
-    <button class="btn g" onclick="retirarSueldo()">💰 Generar retiro de sueldo</button>
-    <button class="btn b" onclick="exportarPagosPdf()">📄 Guardar Pagos (Sueldos + Repartidor) en PDF</button>
+    <div style="margin-top:14px; padding-top:12px; border-top:0.5px solid var(--row-border);">
+      <button class="btn g" onclick="retirarSueldo()">💰 Generar retiro de sueldo Cindy (máx 10 días)</button>
+      <button class="btn b" onclick="exportarPagosPdf()">📄 Guardar Pagos (Cindy + Repartidor) en PDF</button>
+    </div>
     <div id="outRetiro"></div>
   </div>
   <div class="card">
@@ -450,7 +463,7 @@
     <p class="muted">Calcula $2.000 por cada entrega con ítem "Reparto" ($1.000 cliente + $1.000 local) más saldos anexos.</p>
     <div id="repResumenBox"></div>
     <button class="btn g" onclick="pagarSaldoRepartidor()">💵 Registrar Pago al Repartidor</button>
-    <button class="btn b" onclick="exportarPagosPdf()">📄 Guardar Pagos (Sueldos + Repartidor) en PDF</button>
+    <button class="btn b" onclick="exportarPagosPdf()">📄 Guardar Pagos (Cindy + Repartidor) en PDF</button>
   </div>
 
   <div class="card">
@@ -522,13 +535,30 @@
 <!-- ================= IMPUESTOS ================= -->
 <section class="tab" id="tab-imp">
   <div class="card" id="impCard"></div>
+  <div class="card">
+    <h2>Registrar pago real F29 y Contador</h2>
+    <p class="muted">La cifra de arriba es un aproximado. Aquí puedes marcar el periodo como pagado e ingresar los montos reales.</p>
+    <label class="fld">Periodo (MM/AAAA)</label>
+    <input class="sel" id="impPeriodo" placeholder="Ej: 11/2026">
+    <label class="fld">Monto real F29 pagado ($)</label>
+    <input class="sel" id="impMontoReal" type="number" min="0" placeholder="Ej: 45000">
+    <label class="fld">Pago al contador ($)</label>
+    <input class="sel" id="impContador" type="number" min="0" placeholder="Ej: 30000">
+    <label class="fld">Fecha de pago</label>
+    <input class="sel" id="impFechaPago" type="date">
+    <button class="btn g" onclick="guardarPagoF29()">✅ Marcar F29 y Contador como Pagados</button>
+  </div>
+  <div class="card">
+    <h2>Historial de F29 y Contador pagados</h2>
+    <div id="impHistBox"></div>
+  </div>
 </section>
 
 <script>
 // ================= CONFIG =================
 const EMPRESA="MAKIPAP EIRL", RUT="78.519.024-6", GIRO="Elaboración y venta de sushi con retiro o reparto a domicilio";
-const IVA=0.19, PPM=0.002, SUELDO_PCT=0.27, SUELDO_MIN=20000, UMBRAL_VENTAS=67000;
-const DIAS_PERIODO=10, INICIO_CLAUDIO="2026-11-09";
+const IVA=0.19, PPM=0.002, SUELDO_PCT=0.27, SUELDO_MIN=20000;
+const DIAS_PERIODO=10;
 const MENU=[["Maki 0",5000],["MAKI 1",8000],["MAKI 2",10000],["MAKI 3",12000],["MAKI 4",14000],["MAKI 5",17000],
 ["Maki Burger de pollo",7000],["Maki Burger de Camarón",8000],["Handroll de pollo",3000],
 ["Handroll de Kanikama",3000],["Handroll de Palmito",3000],["Handroll de Camarón",4000],
@@ -574,11 +604,13 @@ let config  = load("config", {ultimo_numero:0, url_distribuidora:""});
 let repAnexos = load("rep_anexos", []);
 let repPagos  = load("rep_pagos", []);
 let pagosHistorial = load("pagos_hist", []);
+let impPagos = load("imp_pagos", {}); // { "MM/AAAA": { montoF29, contador, fechaPago, pagado:true } }
 let temaOscuro = load("dark", false);
 
 function persist(){ 
   save("pedidos",pedidos); save("gastos",gastos); save("stock",stock); save("sueldos",sueldos);
-  save("config",config); save("rep_anexos",repAnexos); save("rep_pagos",repPagos); save("pagos_hist",pagosHistorial);
+  save("config",config); save("rep_anexos",repAnexos); save("rep_pagos",repPagos);
+  save("pagos_hist",pagosHistorial); save("imp_pagos",impPagos);
 }
 function setCfg(k,v){ config[k]=v; persist(); }
 
@@ -611,11 +643,11 @@ function money(v){ return "$" + Math.round(v).toLocaleString("es-CL").replace(/,
 function calcNetoIva(t){ const n=Math.round(t/1.19); return [n, t-n]; }
 function esDiaHabil(f){ const d=new Date(f+"T12:00:00"); return d.getDay()>=1 && d.getDay()<=5; }
 
-function calcSueldo(totalDia){ 
+function calcSueldo(totalDia, mediaJornada=false){ 
   const calculado = Math.round(totalDia * SUELDO_PCT);
+  if(mediaJornada) return Math.max(0, calculado);
   return calculado < SUELDO_MIN ? SUELDO_MIN : calculado; 
 }
-function claudioDesde(f){ return f>=INICIO_CLAUDIO; }
 
 function nivelStock(tipo,valor,umbral){
   const v=(valor||"").toLowerCase();
@@ -936,10 +968,11 @@ function anularPedido(){
   }
 }
 
-// ================= BALANCE Y SUELDOS =================
+// ================= BALANCE Y SUELDO CINDY =================
 function pedidosDelDia(f){ return pedidos.filter(p=>!p.anulado && (p.fecha||"").slice(0,10)===f); }
 function balanceDia(){
   const f=document.getElementById("fechaBal").value||hoy();
+  const esMedia = document.getElementById("tipoJornada").value === "media";
   const ps=pedidosDelDia(f);
   const out=document.getElementById("outBal");
   
@@ -954,15 +987,18 @@ function balanceDia(){
   const totalBruto = totEf + totTr;
   const aporte=cantRep*1000;
   const totalDia=ventasProd-aporte;
-  const base=calcSueldo(totalDia);
-  if(!sueldos[f]) sueldos[f]={totalDia,cindy:base,claudio:claudioDesde(f)?base:0,pagC:0,pagL:0,novC:"",novL:""};
+  const base=calcSueldo(totalDia, esMedia);
+
+  if(!sueldos[f]) sueldos[f]={totalDia, cindy:base, pagC:0, novC:"", jornada: esMedia?"media":"completa"};
   else{
     sueldos[f].totalDia=totalDia;
-    if(!sueldos[f].pagC && !sueldos[f].novC) sueldos[f].cindy=base;
-    if(!sueldos[f].pagL && !sueldos[f].novL) sueldos[f].claudio=claudioDesde(f)?base:0;
+    if(!sueldos[f].pagC && !sueldos[f].novC){
+      sueldos[f].cindy=base;
+      sueldos[f].jornada = esMedia?"media":"completa";
+    }
   }
   const sC = sueldos[f].cindy;
-  const sL = sueldos[f].claudio;
+  const etqJornada = (sueldos[f].jornada==="media") ? " <span class='tag-nov'>Media jornada</span>" : "";
   persist();
   out.innerHTML=`
     <h2>Resumen del día ${f}</h2>
@@ -976,7 +1012,7 @@ function balanceDia(){
       <tr><td>IVA 19%</td><td>${money(sumI)}</td></tr>
       <tr><td>PPM 0,2%</td><td>${money(sumN*PPM)}</td></tr>
     </table>
-    <p><b>Sueldo Cindy:</b> ${money(sC)} ${sueldos[f].novC?`<span class="tag-nov">${sueldos[f].novC}</span>`:""} &nbsp;|&nbsp; <b>Sueldo Claudio:</b> ${money(sL)} ${sueldos[f].novL?`<span class="tag-nov">${sueldos[f].novL}</span>`:""}</p>`;
+    <p><b>Sueldo Cindy:</b> ${money(sC)}${etqJornada} ${sueldos[f].novC?`<span class="tag-nov">${sueldos[f].novC}</span>`:""}</p>`;
   renderSueldos();
 }
 
@@ -1029,7 +1065,6 @@ function balanceSemanal(){
 
 function marcarNovedadSueldo(){
   const f = document.getElementById("novFecha").value || hoy();
-  const persona = document.getElementById("novPersona").value;
   const tipo = document.getElementById("novTipo").value;
 
   if(!sueldos[f]){
@@ -1040,53 +1075,44 @@ function marcarNovedadSueldo(){
       ventasProd+=p.total-rep;
       if(rep>0) cantRep+=Math.max(1,Math.round(rep/1000));
     });
-    const base = calcSueldo(ventasProd - cantRep*1000);
-    sueldos[f] = { totalDia: ventasProd - cantRep*1000, cindy: base, claudio: claudioDesde(f)?base:0, pagC:0, pagL:0, novC:"", novL:"" };
-  }
-
-  if(persona === "Cindy"){
+    sueldos[f] = { totalDia: ventasProd - cantRep*1000, cindy: 0, pagC: 1, novC: tipo, jornada: "completa" };
+  } else {
     sueldos[f].cindy = 0;
     sueldos[f].pagC = 1;
     sueldos[f].novC = tipo;
-  } else {
-    sueldos[f].claudio = 0;
-    sueldos[f].pagL = 1;
-    sueldos[f].novL = tipo;
   }
 
   persist();
   renderSueldos();
-  alert(`Día ${f} marcado como ${tipo} para ${persona} ($0).`);
+  alert(`Día ${f} marcado como ${tipo} para Cindy ($0).`);
 }
 
-function pendientes(persona){
-  const colP=persona==="Cindy"?"pagC":"pagL", colS=persona==="Cindy"?"cindy":"claudio", colN=persona==="Cindy"?"novC":"novL";
-  return Object.keys(sueldos).sort().filter(f=>!sueldos[f][colP] && !sueldos[f][colN] && sueldos[f][colS]>0)
-    .map(f=>({fecha:f,total:sueldos[f].totalDia,sueldo:sueldos[f][colS]}));
+function pendientesCindy(){
+  return Object.keys(sueldos).sort().filter(f=>!sueldos[f].pagC && !sueldos[f].novC && sueldos[f].cindy>0)
+    .map(f=>({fecha:f, total:sueldos[f].totalDia, sueldo:sueldos[f].cindy, jornada:sueldos[f].jornada||"completa"}));
 }
 function renderSueldos(){
-  const c=pendientes("Cindy"), l=pendientes("Claudio");
+  const c=pendientesCindy();
   const outEl = document.getElementById("outSueldos");
   if(!outEl) return;
-  const ultimosPagos = pagosHistorial.slice(0, 6).map(p =>
+  const ultimosPagos = pagosHistorial.filter(p => p.persona !== "Claudio").slice(0, 6).map(p =>
     `<tr><td>${p.fecha}</td><td>${p.persona}</td><td><b>${money(p.monto)}</b></td></tr>`
   ).join("");
 
   outEl.innerHTML =
-    "<p>💼 <b>Cindy</b>: "+money(c.reduce((s,r)=>s+r.sueldo,0))+" ("+c.length+" día(s))<br>"+
-    "💼 <b>Claudio</b>: "+money(l.reduce((s,r)=>s+r.sueldo,0))+" ("+l.length+" día(s))</p>"+
-    "<table><tr><th>Fecha</th><th>Total día</th><th>Cindy</th><th>Claudio</th></tr>"+
+    "<p>💼 <b>Cindy</b>: "+money(c.reduce((s,r)=>s+r.sueldo,0))+" ("+c.length+" día(s) pendientes)</p>"+
+    "<table><tr><th>Fecha</th><th>Total día</th><th>Sueldo Cindy</th></tr>"+
     Object.keys(sueldos).sort().reverse().slice(0,10).map(f=>{
       const s = sueldos[f];
+      const tagJ = s.jornada==="media" ? `<span class="tag-nov">½</span>` : "";
       const tagC = s.novC ? `<span class="tag-nov">${s.novC}</span>` : (s.pagC ? " ✓" : "");
-      const tagL = s.novL ? `<span class="tag-nov">${s.novL}</span>` : (s.pagL ? " ✓" : "");
-      return `<tr><td>${f}</td><td>${money(s.totalDia)}</td><td>${money(s.cindy)}${tagC}</td><td>${money(s.claudio)}${tagL}</td></tr>`;
+      return `<tr><td>${f}</td><td>${money(s.totalDia)}</td><td>${money(s.cindy)}${tagJ}${tagC}</td></tr>`;
     }).join("")+"</table>" +
     `<h3 style="font-size:14px;margin-top:12px;">Pagos recientes registrados</h3>` +
     `<table><tr><th>Fecha</th><th>Persona</th><th>Monto</th></tr>${ultimosPagos || "<tr><td colspan=3>Sin pagos registrados</td></tr>"}</table>`;
 }
 function enviarSueldosCindyWsp(){
-  const c = pendientes("Cindy");
+  const c = pendientesCindy();
   const totalAcum = c.reduce((s,r)=>s+r.sueldo,0);
   const encodedData = btoa(encodeURIComponent(JSON.stringify(sueldos)));
   const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
@@ -1096,15 +1122,15 @@ function enviarSueldosCindyWsp(){
   window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
 }
 function retirarSueldo(){
-  const persona=document.getElementById("personaSel").value;
-  const colP=persona==="Cindy"?"pagC":"pagL", colS=persona==="Cindy"?"cindy":"claudio";
-  const habiles=pendientes(persona).filter(r=>esDiaHabil(r.fecha));
-  const sel=(habiles.length?habiles:pendientes(persona)).slice(0,DIAS_PERIODO);
+  const persona="Cindy";
+  const pend=pendientesCindy();
+  const habiles=pend.filter(r=>esDiaHabil(r.fecha));
+  const sel=(habiles.length?habiles:pend).slice(0,DIAS_PERIODO);
   if(!sel.length){ alert("No hay sueldos pendientes de "+persona+"."); return; }
   const total=sel.reduce((s,r)=>s+r.sueldo,0);
   if(!confirm("Retiro de "+persona+" por "+money(total)+"?")) return;
-  const id="SUE-"+persona.slice(0,3).toUpperCase()+"-"+Date.now();
-  sel.forEach(r=>{ sueldos[r.fecha][colP]=1; });
+  const id="SUE-CIN-"+Date.now();
+  sel.forEach(r=>{ sueldos[r.fecha].pagC=1; });
   pagosHistorial.unshift({ id, fecha: hoy(), persona, monto: total, dias: sel.length });
   persist(); renderSueldos();
   alert("Retiro generado con ID: "+id);
@@ -1187,7 +1213,7 @@ function renderRepartidorPanel(){
 
 function exportarPagosPdf(){
   const infoRep = calcularSaldoRepartidor();
-  const filasPagos = pagosHistorial.map(p =>
+  const filasPagos = pagosHistorial.filter(p => p.persona !== "Claudio").map(p =>
     `<tr><td>${p.fecha}</td><td>${p.id}</td><td>${p.persona}</td><td>${money(p.monto)}</td></tr>`
   ).join("");
 
@@ -1205,10 +1231,9 @@ function exportarPagosPdf(){
       @media print{.acciones{display:none;}}
     </style></head><body>
       <div class="acciones"><button onclick="window.print()">Guardar / Imprimir PDF</button></div>
-      <h1>${EMPRESA} — Registro de Pagos (Sueldos y Repartidor)</h1>
+      <h1>${EMPRESA} — Registro de Pagos (Cindy y Repartidor)</h1>
       <div>RUT: ${RUT} | Fecha emisión: ${hoy()}</div>
-      <p><b>Pendiente Cindy:</b> ${money(pendientes("Cindy").reduce((s,r)=>s+r.sueldo,0))} |
-         <b>Pendiente Claudio:</b> ${money(pendientes("Claudio").reduce((s,r)=>s+r.sueldo,0))} |
+      <p><b>Pendiente Cindy:</b> ${money(pendientesCindy().reduce((s,r)=>s+r.sueldo,0))} |
          <b>Pendiente Repartidor:</b> ${money(infoRep.pendiente)}</p>
       <table>
         <thead><tr><th>Fecha</th><th>Comprobante</th><th>Persona / Rol</th><th>Monto Pagado</th></tr></thead>
@@ -1377,20 +1402,20 @@ function guardarStock(){
   persist(); updStockBanner(); alert("Stock guardado.");
 }
 
-// ================= IMPUESTOS =================
+// ================= IMPUESTOS (VENCE EL 20 DE CADA MES SIGUIENTE) =================
 function proximoF29(ref){
-  ref=ref||new Date();
-  let venc,mesD,anioD;
-  if(ref.getDate()>12){
-    if(ref.getMonth()===11){ venc=new Date(ref.getFullYear()+1,0,12); mesD=12; anioD=ref.getFullYear(); }
-    else { venc=new Date(ref.getFullYear(),ref.getMonth()+1,12); mesD=ref.getMonth()+1; anioD=ref.getFullYear(); }
+  ref = ref || new Date();
+  let venc, mesD, anioD;
+  if(ref.getDate() > 20){
+    if(ref.getMonth() === 11){ venc = new Date(ref.getFullYear()+1, 0, 20); mesD = 12; anioD = ref.getFullYear(); }
+    else { venc = new Date(ref.getFullYear(), ref.getMonth()+1, 20); mesD = ref.getMonth()+1; anioD = ref.getFullYear(); }
   } else {
-    venc=new Date(ref.getFullYear(),ref.getMonth(),12);
-    if(ref.getMonth()===0){ mesD=12; anioD=ref.getFullYear()-1; }
-    else { mesD=ref.getMonth(); anioD=ref.getFullYear(); }
+    venc = new Date(ref.getFullYear(), ref.getMonth(), 20);
+    if(ref.getMonth() === 0){ mesD = 12; anioD = ref.getFullYear()-1; }
+    else { mesD = ref.getMonth(); anioD = ref.getFullYear(); }
   }
-  const dias=Math.round((venc-ref)/86400000);
-  return {venc,dias,mesStr:String(mesD).padStart(2,"0")+"/"+anioD,anioD,mesD};
+  const dias = Math.round((venc - ref) / 86400000);
+  return { venc, dias, mesStr: String(mesD).padStart(2,"0")+"/"+anioD, anioD, mesD };
 }
 function resumenMes(anio,mes){
   const pre=`${anio}-${String(mes).padStart(2,"0")}`;
@@ -1401,23 +1426,61 @@ function resumenMes(anio,mes){
   const ppm=Math.round(neto*PPM);
   return {pedidos:ps.length,neto,ivaD,ivaC,dif:ivaD-ivaC,ppm,pago:Math.max(0,ivaD-ivaC)+ppm};
 }
+function guardarPagoF29(){
+  const periodo = document.getElementById("impPeriodo").value.trim();
+  const montoF29 = parseInt(document.getElementById("impMontoReal").value) || 0;
+  const contador = parseInt(document.getElementById("impContador").value) || 0;
+  const fechaPago = document.getElementById("impFechaPago").value || hoy();
+  if(!periodo){ alert("Ingresa el periodo en formato MM/AAAA (ej: 11/2026)."); return; }
+  impPagos[periodo] = { montoF29, contador, fechaPago, pagado: true };
+  persist();
+  renderImp();
+  alert(`Periodo ${periodo} marcado como pagado.`);
+}
 function renderImp(){
-  const {venc,dias,mesStr,anioD,mesD}=proximoF29();
-  const est=resumenMes(anioD,mesD);
-  const b=document.getElementById("bannerTri");
-  if(b){ b.style.background = dias<=5?"#ff3b30":"#007aff"; b.textContent=`⚠ Próximo F29 (${mesStr}): ${fmt(venc)} — Est: ${money(est.pago)}`; }
+  const {venc, dias, mesStr, anioD, mesD} = proximoF29();
+  const est = resumenMes(anioD, mesD);
+  const reg = impPagos[mesStr];
+  const b = document.getElementById("bannerTri");
+  if(b){
+    if(reg && reg.pagado){
+      b.style.background = "#34c759";
+      b.textContent = `✓ F29 (${mesStr}) PAGADO — F29: ${money(reg.montoF29)} | Contador: ${money(reg.contador)}`;
+    } else {
+      b.style.background = dias<=5 ? "#ff3b30" : "#007aff";
+      b.textContent = `⚠ Próximo F29 (${mesStr}): ${fmt(venc)} — Est: ${money(est.pago)}`;
+    }
+  }
+  const perInp = document.getElementById("impPeriodo");
+  if(perInp && !perInp.value) perInp.value = mesStr;
+
   const card = document.getElementById("impCard");
   if(card){
+    const estadoHtml = (reg && reg.pagado)
+      ? `<span class="tag-ok">PAGADO el ${reg.fechaPago}</span>`
+      : `<span class="tag-nov">PENDIENTE (vence ${fmt(venc)})</span>`;
     card.innerHTML=`
       <h2>Formulario 29 — periodo ${mesStr} (PPM 0,2%)</h2>
+      <p style="margin:0 0 8px 0;">Estado: ${estadoHtml}</p>
       <table>
         <tr><td>Pedidos del periodo</td><td>${est.pedidos}</td></tr>
         <tr><td>Ventas netas</td><td>${money(est.neto)}</td></tr>
         <tr><td>IVA débito</td><td>${money(est.ivaD)}</td></tr>
         <tr><td>IVA crédito</td><td>${money(est.ivaC)}</td></tr>
         <tr><td>PPM 0,2%</td><td>${money(est.ppm)}</td></tr>
-        <tr><td><b>Estimado a pagar</b></td><td><b>${money(est.pago)}</b></td></tr>
+        <tr><td><b>Aproximado a pagar</b></td><td><b>${money(est.pago)}</b></td></tr>
+        ${reg && reg.pagado ? `<tr><td><b>F29 real pagado</b></td><td><b>${money(reg.montoF29)}</b></td></tr><tr><td><b>Pago contador</b></td><td><b>${money(reg.contador)}</b></td></tr>` : ""}
       </table>`;
+  }
+
+  const histBox = document.getElementById("impHistBox");
+  if(histBox){
+    const keys = Object.keys(impPagos).sort().reverse();
+    const filas = keys.map(k => {
+      const r = impPagos[k];
+      return `<tr><td>${k}</td><td>${r.fechaPago||"-"}</td><td>${money(r.montoF29)}</td><td>${money(r.contador)}</td></tr>`;
+    }).join("");
+    histBox.innerHTML = `<table><tr><th>Periodo</th><th>Fecha pago</th><th>F29 Real</th><th>Contador</th></tr>${filas || "<tr><td colspan=4>Sin pagos registrados</td></tr>"}</table>`;
   }
 }
 function fmt(d){ return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); }
@@ -1433,6 +1496,7 @@ function exportarRespaldo() {
     rep_anexos: repAnexos,
     rep_pagos: repPagos,
     pagos_hist: pagosHistorial,
+    imp_pagos: impPagos,
     repartidor_hist: localStorage.getItem("mkp_repartidor_hist") ? JSON.parse(localStorage.getItem("mkp_repartidor_hist")) : []
   };
   
@@ -1462,6 +1526,7 @@ function importarRespaldo(event) {
         if(contenido.rep_anexos) { repAnexos = contenido.rep_anexos; save("rep_anexos", repAnexos); }
         if(contenido.rep_pagos) { repPagos = contenido.rep_pagos; save("rep_pagos", repPagos); }
         if(contenido.pagos_hist) { pagosHistorial = contenido.pagos_hist; save("pagos_hist", pagosHistorial); }
+        if(contenido.imp_pagos) { impPagos = contenido.imp_pagos; save("imp_pagos", impPagos); }
         if(contenido.repartidor_hist) { localStorage.setItem("mkp_repartidor_hist", JSON.stringify(contenido.repartidor_hist)); }
         
         alert("¡Datos restaurados con éxito!");
@@ -1480,7 +1545,7 @@ window.addEventListener('DOMContentLoaded', () => {
   buildMenu();
   
   const fechaHoy = hoy();
-  const idsFecha = ["fechaPed", "fechaBal", "semInicio", "semFin", "novFecha", "gFecha", "repFecha", "repAnexoFecha"];
+  const idsFecha = ["fechaPed", "fechaBal", "semInicio", "semFin", "novFecha", "gFecha", "repFecha", "repAnexoFecha", "impFechaPago"];
   idsFecha.forEach(idEl => {
     const el = document.getElementById(idEl);
     if(el) el.value = fechaHoy;
